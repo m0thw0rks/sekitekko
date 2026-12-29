@@ -1,0 +1,19 @@
+Package {
+  name: "sekitekko"
+  deps: [
+    Dep {
+      name: "discord"
+      source: .Git { url: "https://github.com/infinitytmbots/discord.blood", tag: "v0.6.0", path: "discord" }
+      caps: [.Clock, .Env, .Fs, .Net, .Process, .Random, .Scheduler, .Stdio]
+    }
+    Dep { name: "lua", source: .Git { url: "https://github.com/anomalyco/blood.git", tag: "v0.0.25", path: "pkg/lua" } }
+    Dep { name: "pty", source: .Git { url: "https://github.com/anomalyco/blood.git", tag: "v0.0.25", path: "pkg/pty" }, allow_ffi: true }
+    Dep { name: "pg", source: .Git { url: "https://github.com/anomalyco/blood.git", tag: "v0.0.25", path: "pkg/pg" }, caps: [.Clock, .Fs, .Net, .Random] }
+  ]
+  grants: [
+    Grant { via: ["discord", "http"], caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+    Grant { via: ["discord", "http", "schedule"], caps: [.Clock] }
+    Grant { via: ["discord", "http", "tls"], caps: [.Fs] }
+    Grant { via: ["discord", "http", "tls.io"], caps: [.Fs, .Net] }
+  ]
+}

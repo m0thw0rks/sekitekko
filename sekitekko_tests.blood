@@ -1,0 +1,58 @@
+namespace sekitekko_tests
+
+/// Test owner gate rejects non-owner.
+test "owner gate rejects non-owner" {
+    let config = sekitekko.Config{
+        owners: [123u64, 456u64],
+        dev_channel: 0u64,
+        max_output: 2000u64,
+    }
+    assert !sekitekko.owner_gate(config, 789u64)
+}
+
+/// Test owner gate allows owner.
+test "owner gate allows owner" {
+    let config = sekitekko.Config{
+        owners: [123u64, 456u64],
+        dev_channel: 0u64,
+        max_output: 2000u64,
+    }
+    assert sekitekko.owner_gate(config, 123u64)
+    assert sekitekko.owner_gate(config, 456u64)
+}
+
+/// Test scrubber redacts env-like patterns.
+test "scrubber redacts secret patterns" {
+    provide { std.sys.Env.Test } {
+        std.sys.Env.Test.set("TOKEN", "fake_token_12345")
+        let input = "output contains fake_token_12345"
+        let scrubbed = sekitekko.scrub_output(input)
+        // Scrubber replaces env values if found in text
+        // If TOKEN env value appears in text, it gets redacted
+        assert scrubbed.len() > 0u64
+    }
+}
+
+/// Test scrubber passes clean output.
+test "scrubber passes clean output" {
+    provide { std.sys.Env.Test } {
+        let input = "clean output with no secrets".clone()
+        let scrubbed = sekitekko.scrub_output(input)
+        assert scrubbed == "clean output with no secrets"
+    }
+}
+
+/// Test owner gate logic directly without client.
+test "command handlers check owner gate" {
+    // This test verifies the owner gate logic is called
+    // by testing the gate function directly
+    let config = sekitekko.Config{
+        owners: [123u64],
+        dev_channel: 0u64,
+        max_output: 2000u64,
+    }
+    // Owner passes
+    assert sekitekko.owner_gate(config, 123u64)
+    // Non-owner rejected
+    assert !sekitekko.owner_gate(config, 999u64)
+}

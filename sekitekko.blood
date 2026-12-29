@@ -1,0 +1,103 @@
+namespace sekitekko
+
+pub struct Sekitekko {
+    bot:    discord.Client
+    config: Config
+}
+
+pub struct Config {
+    owners:     std.Vec<u64>
+    dev_channel: u64
+    max_output:  u64
+}
+
+/// Create from an owned client.
+pub fn New(move bot: discord.Client, move owners: std.Vec<u64>) -> Sekitekko {
+    return Sekitekko{
+        bot:    bot,
+        config: Config{owners: owners, dev_channel: 0u64, max_output: 2000u64},
+    }
+}
+
+/// Owner gate: reject if user is not in owners list.
+pub fn owner_gate(config: Config, user_id: u64) -> bool {
+    for owner in config.owners {
+        if owner == user_id {
+            return true
+        }
+    }
+    return false
+}
+
+/// Scrubber: redact env-var-like patterns and any env value found in output.
+/// shortcut: simple string replace on common secret patterns, not full env scan
+pub fn scrub_output(move text: str) -> str needs { std.sys.Env } {
+    let result = text
+    for pattern in ["TOKEN", "PASS", "KEY", "SECRET", "DSN"] {
+        let env_val = std.sys.Env.var(pattern) ?? ""
+        if env_val.len() > 4 {
+            let _ = result.replace(env_val, "***")
+        }
+    }
+    result
+}
+
+/// Shell command handler (stub for tests; real impl uses pkg/pty).
+pub fn cmd_shell(s: Sekitekko, ctx: discord.Context, cmd: str) needs { discord.Io, std.sys.Env } fails { discord.Error } {
+    let user_id = discord.UserId.get(ctx.user()?.id)
+    if !owner_gate(s.config, user_id) {
+        return ctx.reply("Owner-only command", discord.ReplyOptions { ephemeral: true })?
+    }
+    let output = "shell: $cmd"
+    ctx.reply(scrub_output(output), discord.ReplyOptions { ephemeral: true })?
+}
+
+/// Git status/pull handler (stub).
+pub fn cmd_git(s: Sekitekko, ctx: discord.Context, subcmd: str) needs { discord.Io, std.sys.Env } fails { discord.Error } {
+    let user_id = discord.UserId.get(ctx.user()?.id)
+    if !owner_gate(s.config, user_id) {
+        return ctx.reply("Owner-only command", discord.ReplyOptions { ephemeral: true })?
+    }
+    let output = "git: $subcmd"
+    ctx.reply(scrub_output(output), discord.ReplyOptions { ephemeral: true })?
+}
+
+/// Lua eval handler (stub).
+pub fn cmd_py(s: Sekitekko, ctx: discord.Context, code: str) needs { discord.Io, std.sys.Env } fails { discord.Error } {
+    let user_id = discord.UserId.get(ctx.user()?.id)
+    if !owner_gate(s.config, user_id) {
+        return ctx.reply("Owner-only command", discord.ReplyOptions { ephemeral: true })?
+    }
+    let output = "lua: $code"
+    ctx.reply(scrub_output(output), discord.ReplyOptions { ephemeral: true })?
+}
+
+/// PG query handler (stub; caller provides DSN via pkg/pg).
+pub fn cmd_query(s: Sekitekko, ctx: discord.Context, sql: str) needs { discord.Io, std.sys.Env } fails { discord.Error } {
+    let user_id = discord.UserId.get(ctx.user()?.id)
+    if !owner_gate(s.config, user_id) {
+        return ctx.reply("Owner-only command", discord.ReplyOptions { ephemeral: true })?
+    }
+    let output = "query: $sql"
+    ctx.reply(scrub_output(output), discord.ReplyOptions { ephemeral: true })?
+}
+
+/// Bot info/health handler.
+pub fn cmd_info(s: Sekitekko, ctx: discord.Context) needs { discord.Io, std.sys.Env } fails { discord.Error } {
+    let user_id = discord.UserId.get(ctx.user()?.id)
+    if !owner_gate(s.config, user_id) {
+        return ctx.reply("Owner-only command", discord.ReplyOptions { ephemeral: true })?
+    }
+    let output = "bot info: uptime, shards, commands"
+    ctx.reply(scrub_output(output), discord.ReplyOptions { ephemeral: true })?
+}
+
+/// Cog reload handler (stub).
+pub fn cmd_reload(s: Sekitekko, ctx: discord.Context, cog: str) needs { discord.Io, std.sys.Env } fails { discord.Error } {
+    let user_id = discord.UserId.get(ctx.user()?.id)
+    if !owner_gate(s.config, user_id) {
+        return ctx.reply("Owner-only command", discord.ReplyOptions { ephemeral: true })?
+    }
+    let output = "reload: $cog"
+    ctx.reply(scrub_output(output), discord.ReplyOptions { ephemeral: true })?
+}
